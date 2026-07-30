@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{8218C9E2-8154-46C8-9143-D279C8131549}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DuckDNSClient", "src\DuckDNSClient\DuckDNSClient.csproj", "{AC00A35E-035E-4636-89A8-FE1DBCAE275B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{CC98B22C-C02D-47D6-B50C-31EBD3B86AFC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DuckDNSClient.Tests", "tests\DuckDNSClient.Tests\DuckDNSClient.Tests.csproj", "{4B810979-71C2-468A-93D2-B56516F82867}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AC00A35E-035E-4636-89A8-FE1DBCAE275B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AC00A35E-035E-4636-89A8-FE1DBCAE275B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AC00A35E-035E-4636-89A8-FE1DBCAE275B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AC00A35E-035E-4636-89A8-FE1DBCAE275B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4B810979-71C2-468A-93D2-B56516F82867}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4B810979-71C2-468A-93D2-B56516F82867}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4B810979-71C2-468A-93D2-B56516F82867}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4B810979-71C2-468A-93D2-B56516F82867}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{AC00A35E-035E-4636-89A8-FE1DBCAE275B} = {8218C9E2-8154-46C8-9143-D279C8131549}
+		{4B810979-71C2-468A-93D2-B56516F82867} = {CC98B22C-C02D-47D6-B50C-31EBD3B86AFC}
+	EndGlobalSection
+EndGlobal
