@@ -33,6 +33,8 @@ internal sealed record UpdateResult(
     ProtocolUpdateResult Ipv6,
     string Message)
 {
+    public DateTimeOffset CompletedAt { get; init; } = DateTimeOffset.Now;
+
     public bool IsSuccess =>
         IsConfigured &&
         Ipv4.Outcome == UpdateOutcome.Success &&

@@ -15,6 +15,7 @@ internal static class Program
         await RunAsync("Dual-stack update sends explicit IPv4 and IPv6", TestDualStackRequestAsync);
         await RunAsync("IPv6 rejection is reported explicitly", TestIpv6FailureStatusAsync);
         await RunAsync("Global IPv6 resolver finds the physical adapter", TestIpv6ResolverAsync);
+        await RunAsync("Visible log entries include occurrence time", TestLogTimestampAsync);
 
         if (args.Contains("--live", StringComparer.OrdinalIgnoreCase))
         {
@@ -101,6 +102,17 @@ internal static class Program
         var bytes = address!.GetAddressBytes();
         Assert((bytes[0] & 0xFE) != 0xFC, $"A private ULA address was selected: {address}");
         Console.WriteLine($"       detected IPv6: {address}");
+    }
+
+    private static Task TestLogTimestampAsync()
+    {
+        var timestamp = new DateTimeOffset(2026, 7, 31, 7, 12, 28, TimeSpan.FromHours(8));
+        var entry = new UpdateLogEntry(timestamp, "立即更新完成");
+
+        Assert(
+            entry.ToDisplayText() == "[2026-07-31 07:12:28] 立即更新完成",
+            $"Unexpected visible log format: {entry.ToDisplayText()}");
+        return Task.CompletedTask;
     }
 
     private static async Task TestLiveUpdateAsync()

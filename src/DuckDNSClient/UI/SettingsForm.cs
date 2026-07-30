@@ -11,6 +11,7 @@ internal sealed class SettingsForm : Form
     private readonly Label _generalStatusLabel = new();
     private readonly Label _ipv4StatusLabel = new();
     private readonly Label _ipv6StatusLabel = new();
+    private readonly ListBox _logListBox = new();
     private readonly Func<AppConfig, Task<UpdateResult>> _updateNowAsync;
 
     public AppConfig? SavedConfig { get; private set; }
@@ -18,11 +19,13 @@ internal sealed class SettingsForm : Form
     public SettingsForm(
         AppConfig config,
         UpdateResult? lastUpdateResult,
+        string lastUpdateSource,
+        IReadOnlyList<UpdateLogEntry> recentLogEntries,
         Func<AppConfig, Task<UpdateResult>> updateNowAsync)
     {
         _updateNowAsync = updateNowAsync;
         Text = "DuckDNS 客户端设置";
-        ClientSize = new Size(640, 420);
+        ClientSize = new Size(640, 580);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -94,12 +97,31 @@ internal sealed class SettingsForm : Form
 
         if (lastUpdateResult is not null)
         {
-            PresentUpdateResult(lastUpdateResult);
+            PresentUpdateResult(lastUpdateResult, lastUpdateSource);
         }
+
+        var logLabel = new Label
+        {
+            Text = "运行日志（最近 50 条）",
+            AutoSize = true,
+            Location = new Point(24, 338)
+        };
+
+        _logListBox.Location = new Point(24, 362);
+        _logListBox.Size = new Size(592, 150);
+        _logListBox.HorizontalScrollbar = true;
+        _logListBox.IntegralHeight = false;
+        _logListBox.Font = new Font("Consolas", 8.5F);
+        foreach (var entry in recentLogEntries)
+        {
+            _logListBox.Items.Add(entry.ToDisplayText());
+        }
+
+        ScrollLogToEnd();
 
         _updateNowButton.Text = "立即更新";
         _updateNowButton.Size = new Size(104, 30);
-        _updateNowButton.Location = new Point(24, 370);
+        _updateNowButton.Location = new Point(24, 530);
         _updateNowButton.Click += UpdateNowButton_Click;
 
         var saveButton = new Button
@@ -107,7 +129,7 @@ internal sealed class SettingsForm : Form
             Text = "保存",
             DialogResult = DialogResult.None,
             Size = new Size(88, 30),
-            Location = new Point(432, 370)
+            Location = new Point(432, 530)
         };
         saveButton.Click += SaveButton_Click;
 
@@ -116,7 +138,7 @@ internal sealed class SettingsForm : Form
             Text = "取消",
             DialogResult = DialogResult.Cancel,
             Size = new Size(88, 30),
-            Location = new Point(528, 370)
+            Location = new Point(528, 530)
         };
 
         AcceptButton = saveButton;
@@ -135,6 +157,8 @@ internal sealed class SettingsForm : Form
             _generalStatusLabel,
             _ipv4StatusLabel,
             _ipv6StatusLabel,
+            logLabel,
+            _logListBox,
             _updateNowButton,
             saveButton,
             cancelButton
@@ -220,25 +244,41 @@ internal sealed class SettingsForm : Form
 
         _updateNowButton.Enabled = false;
         _updateNowButton.Text = "更新中…";
-        SetGeneralStatus("正在执行立即更新…", Color.DimGray);
-        SetProtocolStatus(_ipv4StatusLabel, "IPv4：正在探测并更新…", UpdateOutcome.NotAttempted);
-        SetProtocolStatus(_ipv6StatusLabel, "IPv6：正在探测并更新…", UpdateOutcome.NotAttempted);
+        var startedAt = DateTimeOffset.Now;
+        SetGeneralStatus($"正在执行立即更新… {startedAt:HH:mm:ss}", Color.DimGray);
+        SetProtocolStatus(
+            _ipv4StatusLabel,
+            $"IPv4：[{startedAt:HH:mm:ss}] 正在探测并更新…",
+            UpdateOutcome.NotAttempted);
+        SetProtocolStatus(
+            _ipv6StatusLabel,
+            $"IPv6：[{startedAt:HH:mm:ss}] 正在探测并更新…",
+            UpdateOutcome.NotAttempted);
 
         try
         {
             var result = await _updateNowAsync(config);
             if (!IsDisposed && !Disposing)
             {
-                PresentUpdateResult(result);
+                PresentUpdateResult(result, "手动更新");
             }
         }
         catch (OperationCanceledException)
         {
             if (!IsDisposed && !Disposing)
             {
-                SetGeneralStatus("更新失败：操作已取消。", Color.Firebrick);
-                SetProtocolStatus(_ipv4StatusLabel, "IPv4：更新失败（操作已取消）", UpdateOutcome.Failure);
-                SetProtocolStatus(_ipv6StatusLabel, "IPv6：更新失败（操作已取消）", UpdateOutcome.Failure);
+                var cancelledAt = DateTimeOffset.Now;
+                SetGeneralStatus(
+                    $"更新失败：操作已取消。{cancelledAt:yyyy-MM-dd HH:mm:ss}",
+                    Color.Firebrick);
+                SetProtocolStatus(
+                    _ipv4StatusLabel,
+                    $"IPv4：[{cancelledAt:HH:mm:ss}] 更新失败（操作已取消）",
+                    UpdateOutcome.Failure);
+                SetProtocolStatus(
+                    _ipv6StatusLabel,
+                    $"IPv6：[{cancelledAt:HH:mm:ss}] 更新失败（操作已取消）",
+                    UpdateOutcome.Failure);
             }
         }
         finally
@@ -251,13 +291,59 @@ internal sealed class SettingsForm : Form
         }
     }
 
-    private void PresentUpdateResult(UpdateResult result)
+    public void PresentUpdateResult(UpdateResult result, string source)
     {
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => PresentUpdateResult(result, source));
+            return;
+        }
+
+        var timestamp = result.CompletedAt;
         SetGeneralStatus(
-            result.IsSuccess ? result.Message : $"更新失败：{result.Message}",
+            $"最后更新：{timestamp:yyyy-MM-dd HH:mm:ss}（{source}）— " +
+            (result.IsSuccess ? result.Message : $"更新失败：{result.Message}"),
             result.IsSuccess ? Color.ForestGreen : Color.Firebrick);
-        SetProtocolStatus(_ipv4StatusLabel, result.Ipv4.ToDisplayText(), result.Ipv4.Outcome);
-        SetProtocolStatus(_ipv6StatusLabel, result.Ipv6.ToDisplayText(), result.Ipv6.Outcome);
+        SetProtocolStatus(
+            _ipv4StatusLabel,
+            $"IPv4：[{timestamp:HH:mm:ss}] {FormatProtocolResult(result.Ipv4)}",
+            result.Ipv4.Outcome);
+        SetProtocolStatus(
+            _ipv6StatusLabel,
+            $"IPv6：[{timestamp:HH:mm:ss}] {FormatProtocolResult(result.Ipv6)}",
+            result.Ipv6.Outcome);
+    }
+
+    public void AppendLogEntry(UpdateLogEntry entry)
+    {
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => AppendLogEntry(entry));
+            return;
+        }
+
+        _logListBox.Items.Add(entry.ToDisplayText());
+        while (_logListBox.Items.Count > 50)
+        {
+            _logListBox.Items.RemoveAt(0);
+        }
+
+        ScrollLogToEnd();
+    }
+
+    private static string FormatProtocolResult(ProtocolUpdateResult result)
+    {
+        var text = result.ToDisplayText();
+        var separatorIndex = text.IndexOf('：');
+        return separatorIndex >= 0 ? text[(separatorIndex + 1)..] : text;
+    }
+
+    private void ScrollLogToEnd()
+    {
+        if (_logListBox.Items.Count > 0)
+        {
+            _logListBox.TopIndex = _logListBox.Items.Count - 1;
+        }
     }
 
     private static void SetProtocolStatus(Label label, string text, UpdateOutcome outcome)
