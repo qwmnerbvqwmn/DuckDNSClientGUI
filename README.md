@@ -102,3 +102,7 @@ dotnet run --project .\tests\DuckDNSClient.Tests\DuckDNSClient.Tests.csproj -c R
 ```
 
 真实测试不会输出 Token，但会修改配置域名的 DuckDNS 记录。
+
+## 许可证
+
+本项目使用 [MIT License](LICENSE)。

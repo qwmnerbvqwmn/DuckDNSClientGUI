@@ -5,3 +5,5 @@ dist/
 .dotnet-home/
 *.user
 *.suo
+config.json
+DuckDNSClient.log
