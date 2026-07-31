@@ -32,7 +32,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             Enabled = false
         };
 
-        _updateNowMenuItem = new ToolStripMenuItem("立即更新");
+        _updateNowMenuItem = new ToolStripMenuItem("立即更新 DNS");
         _updateNowMenuItem.Click += async (_, _) =>
             await UpdateNowAsync(UpdateSource.TrayManual);
 
@@ -135,9 +135,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             if (!_isExiting && source == UpdateSource.TrayManual)
             {
-                AddLog("手动更新未启动：已有更新正在进行。");
+                AddLog("手动更新 DNS 未启动：已有更新正在进行。");
                 ShowNotification(
-                    "DuckDNS 正在更新",
+                    "DuckDNS 正在更新 DNS",
                     "已有更新任务正在进行，请稍后再试。",
                     ToolTipIcon.Info);
             }
@@ -152,7 +152,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 SetStatus("状态：尚未配置");
                 if (source == UpdateSource.TrayManual)
                 {
-                    AddLog("手动更新失败：域名或 Token 尚未配置。");
+                    AddLog("手动更新 DNS 失败：域名或 Token 尚未配置。");
                     ShowNotification(
                         "DuckDNS 更新失败",
                         "请先填写并保存域名和 Token。",
@@ -169,7 +169,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             if (source == UpdateSource.TrayManual)
             {
                 ShowNotification(
-                    "DuckDNS 正在更新",
+                    "DuckDNS 正在更新 DNS",
                     "正在探测并更新 IPv4 / IPv6，请稍候。",
                     ToolTipIcon.Info);
             }
@@ -245,10 +245,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             SetUpdateInProgress(true);
             SetStatus("状态：正在更新 IPv4 / IPv6…");
-            AddLog("手动更新开始（使用设置窗口中的当前配置）。");
+            AddLog("手动更新 DNS 开始（使用设置窗口中的当前配置）。");
             var result = await _updater.UpdateAsync(config, _shutdownCancellation.Token);
             _lastUpdateResult = result;
-            ApplyUpdateResult(result, "手动更新");
+            ApplyUpdateResult(result, "手动更新 DNS");
             ShowUpdateResultNotification(result);
             return result;
         }
@@ -286,7 +286,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private void SetUpdateInProgress(bool isUpdating)
     {
         _updateNowMenuItem.Enabled = !isUpdating;
-        _updateNowMenuItem.Text = isUpdating ? "正在更新…" : "立即更新";
+        _updateNowMenuItem.Text = isUpdating ? "正在更新 DNS…" : "立即更新 DNS";
     }
 
     private void ShowUpdateResultNotification(UpdateResult result)
@@ -401,7 +401,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private static string GetSourceName(UpdateSource source) =>
         source == UpdateSource.Automatic
             ? "自动更新"
-            : "托盘手动更新";
+            : "托盘手动更新 DNS";
 
     private static string GetOutcomeText(ProtocolUpdateResult result) =>
         result.Outcome switch

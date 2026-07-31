@@ -119,7 +119,7 @@ internal sealed class SettingsForm : Form
 
         ScrollLogToEnd();
 
-        _updateNowButton.Text = "立即更新";
+        _updateNowButton.Text = "立即更新 DNS";
         _updateNowButton.Size = new Size(104, 30);
         _updateNowButton.Location = new Point(24, 530);
         _updateNowButton.Click += UpdateNowButton_Click;
@@ -243,9 +243,9 @@ internal sealed class SettingsForm : Form
         }
 
         _updateNowButton.Enabled = false;
-        _updateNowButton.Text = "更新中…";
+        _updateNowButton.Text = "更新 DNS 中…";
         var startedAt = DateTimeOffset.Now;
-        SetGeneralStatus($"正在执行立即更新… {startedAt:HH:mm:ss}", Color.DimGray);
+        SetGeneralStatus($"正在立即更新 DNS… {startedAt:HH:mm:ss}", Color.DimGray);
         SetProtocolStatus(
             _ipv4StatusLabel,
             $"IPv4：[{startedAt:HH:mm:ss}] 正在探测并更新…",
@@ -260,7 +260,7 @@ internal sealed class SettingsForm : Form
             var result = await _updateNowAsync(config);
             if (!IsDisposed && !Disposing)
             {
-                PresentUpdateResult(result, "手动更新");
+                PresentUpdateResult(result, "手动更新 DNS");
             }
         }
         catch (OperationCanceledException)
@@ -286,7 +286,7 @@ internal sealed class SettingsForm : Form
             if (!IsDisposed && !Disposing)
             {
                 _updateNowButton.Enabled = true;
-                _updateNowButton.Text = "立即更新";
+                _updateNowButton.Text = "立即更新 DNS";
             }
         }
     }

@@ -107,10 +107,10 @@ internal static class Program
     private static Task TestLogTimestampAsync()
     {
         var timestamp = new DateTimeOffset(2026, 7, 31, 7, 12, 28, TimeSpan.FromHours(8));
-        var entry = new UpdateLogEntry(timestamp, "立即更新完成");
+        var entry = new UpdateLogEntry(timestamp, "立即更新 DNS 完成");
 
         Assert(
-            entry.ToDisplayText() == "[2026-07-31 07:12:28] 立即更新完成",
+            entry.ToDisplayText() == "[2026-07-31 07:12:28] 立即更新 DNS 完成",
             $"Unexpected visible log format: {entry.ToDisplayText()}");
         return Task.CompletedTask;
     }
