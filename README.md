@@ -2,6 +2,10 @@
 
 一个轻量、无第三方依赖的 Windows 托盘版 DuckDNS 动态域名更新客户端。
 
+## 界面预览
+
+![DuckDNS Client 设置窗口](docs/images/settings-window.png)
+
 ## 功能
 
 - 启动后立即更新一次 DNS 记录，之后按设置的间隔自动更新（1–1440 分钟，默认 5 分钟）。
