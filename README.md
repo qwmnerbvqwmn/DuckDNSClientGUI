@@ -99,6 +99,12 @@ dotnet run --project .\src\DuckDNSClient\DuckDNSClient.csproj
 dotnet run --project .\tests\DuckDNSClient.Tests\DuckDNSClient.Tests.csproj -c Release
 ```
 
+在没有全局 IPv6 的 CI 环境中跳过物理网络环境测试：
+
+```powershell
+dotnet run --project .\tests\DuckDNSClient.Tests\DuckDNSClient.Tests.csproj -c Release -- --skip-environment-tests
+```
+
 使用 `%LocalAppData%` 中的现有配置执行一次真实 DuckDNS IPv4/IPv6 更新：
 
 ```powershell

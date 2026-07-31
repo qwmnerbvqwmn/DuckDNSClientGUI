@@ -14,7 +14,15 @@ internal static class Program
         await RunAsync("Single instance signals the primary process", TestSingleInstanceSignalAsync);
         await RunAsync("Dual-stack update sends explicit IPv4 and IPv6", TestDualStackRequestAsync);
         await RunAsync("IPv6 rejection is reported explicitly", TestIpv6FailureStatusAsync);
-        await RunAsync("Global IPv6 resolver finds the physical adapter", TestIpv6ResolverAsync);
+        if (args.Contains("--skip-environment-tests", StringComparer.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("[SKIP] Global IPv6 resolver finds the physical adapter");
+        }
+        else
+        {
+            await RunAsync("Global IPv6 resolver finds the physical adapter", TestIpv6ResolverAsync);
+        }
+
         await RunAsync("Visible log entries include occurrence time", TestLogTimestampAsync);
 
         if (args.Contains("--live", StringComparer.OrdinalIgnoreCase))
