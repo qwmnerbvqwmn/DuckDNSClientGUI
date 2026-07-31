@@ -85,6 +85,19 @@ Windows ARM64：
 
 目标电脑不需要安装 .NET、Java、Python 或其他运行环境。
 
+## 下载发行版
+
+预编译的 Windows x64 与 ARM64 程序可从 [GitHub Releases](https://github.com/qwmnerbvqwmn/DuckDNSClientGUI/releases) 下载。
+
+推送符合 `v主版本.次版本.修订版本` 格式的标签会自动测试、构建并发布，例如：
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+每个 Release 包含 x64、ARM64 两个 ZIP 文件及 `SHA256SUMS.txt`。
+
 ## 开发运行
 
 ```powershell

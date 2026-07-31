@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Validate release tag
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$') {
+              throw "Release tag '$tag' must look like v1.2.3 or v1.2.3-beta.1."
+          }
+
+          "RELEASE_VERSION=$($Matches.version)" >> $env:GITHUB_ENV
+
+      - name: Run deterministic tests
+        shell: pwsh
+        run: >-
+          dotnet run
+          --project .\tests\DuckDNSClient.Tests\DuckDNSClient.Tests.csproj
+          --configuration Release
+          --
+          --skip-environment-tests
+
+      - name: Build self-contained executables
+        shell: pwsh
+        run: |
+          .\build.ps1 -Runtime win-x64 -Version $env:RELEASE_VERSION
+          .\build.ps1 -Runtime win-arm64 -Version $env:RELEASE_VERSION
+
+      - name: Package release assets
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $artifactDirectory = Join-Path $PWD "artifacts"
+          New-Item -ItemType Directory -Force -Path $artifactDirectory | Out-Null
+
+          $x64Package = Join-Path $artifactDirectory "DuckDNSClient-$tag-win-x64.zip"
+          $arm64Package = Join-Path $artifactDirectory "DuckDNSClient-$tag-win-arm64.zip"
+          $packageContents = @("README.md", "LICENSE")
+
+          Compress-Archive `
+              -LiteralPath (@("dist\win-x64\DuckDNSClient.exe") + $packageContents) `
+              -DestinationPath $x64Package
+          Compress-Archive `
+              -LiteralPath (@("dist\win-arm64\DuckDNSClient.exe") + $packageContents) `
+              -DestinationPath $arm64Package
+
+          $checksumPath = Join-Path $artifactDirectory "SHA256SUMS.txt"
+          @($x64Package, $arm64Package) |
+              ForEach-Object {
+                  $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $_
+                  "$($hash.Hash.ToLowerInvariant())  $(Split-Path $hash.Path -Leaf)"
+              } |
+              Set-Content -LiteralPath $checksumPath -Encoding ascii
+
+          "X64_PACKAGE=$x64Package" >> $env:GITHUB_ENV
+          "ARM64_PACKAGE=$arm64Package" >> $env:GITHUB_ENV
+          "CHECKSUM_FILE=$checksumPath" >> $env:GITHUB_ENV
+
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" `
+              "$env:X64_PACKAGE" `
+              "$env:ARM64_PACKAGE" `
+              "$env:CHECKSUM_FILE" `
+              --verify-tag `
+              --generate-notes `
+              --title "DuckDNS Client ${{ github.ref_name }}"
